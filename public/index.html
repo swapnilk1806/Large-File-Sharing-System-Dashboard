@@ -1,0 +1,2475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+        
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .sidebar-header {
+            margin-bottom: 30px;
+            text-align: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .sidebar-header h1 {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+        
+        .sidebar-header p {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+        
+        .nav-menu {
+            list-style: none;
+        }
+        
+        .nav-item {
+            margin-bottom: 5px;
+        }
+        
+        .nav-link {
+            display: block;
+            padding: 12px 15px;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .nav-link:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateX(5px);
+        }
+        
+        .nav-link.active {
+            background: rgba(255,255,255,0.2);
+            font-weight: bold;
+        }
+        
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow: hidden;
+            height: calc(100vh - 40px);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .content-header {
+            margin-bottom: 20px;
+            flex-shrink: 0;
+        }
+        
+        .content-section {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        
+        .content-header h2 {
+            font-size: 2em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .content-header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border-left: 4px solid #667eea;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 1.1em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .stat-change {
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+        
+        .stat-change.positive {
+            color: #28a745;
+        }
+        
+        .stat-change.negative {
+            color: #dc3545;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        
+        .chart-card h3 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 1.3em;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        .tables-section {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        
+        .tables-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .tables-header h3 {
+            color: #333;
+            font-size: 1.3em;
+        }
+        
+        .search-box {
+            padding: 8px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.9em;
+            width: 250px;
+        }
+        
+        .tables-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            max-height: none;
+            overflow: visible;
+        }
+        
+        .table-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid #e9ecef;
+        }
+        
+        .table-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        
+        .table-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .table-icon {
+            font-size: 1.5em;
+            margin-right: 10px;
+        }
+        
+        .table-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1em;
+        }
+        
+        .table-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        
+        .table-type {
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+        }
+        
+        .table-rows {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .table-description {
+            color: #666;
+            font-size: 0.85em;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+        
+        .table-details {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 10px 0;
+            border-top: 1px solid #e9ecef;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .table-stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .table-stat .stat-label {
+            font-size: 0.7em;
+            color: #666;
+            margin-bottom: 2px;
+        }
+        
+        .table-stat .stat-value {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.9em;
+        }
+        
+        .table-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .table-actions .action-btn {
+            flex: 1;
+            font-size: 0.8em;
+            padding: 6px 8px;
+        }
+        
+        .structure-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .structure-table th,
+        .structure-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .structure-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .data-type {
+            background: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        
+        .nullable.null {
+            color: #28a745;
+        }
+        
+        .nullable.not-null {
+            color: #dc3545;
+            font-weight: 600;
+        }
+        
+        .table-info-summary {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .table-info-summary p {
+            margin: 5px 0;
+        }
+        
+        .null-value {
+            color: #999;
+            font-style: italic;
+        }
+        
+        .table-data-container {
+            max-height: 400px;
+            overflow: auto;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        
+        .table-data-container table {
+            margin: 0;
+            border: none;
+            border-radius: 0;
+        }
+        
+        .file-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .sort-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .sort-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .sort-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .delete-btn {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .delete-btn:hover {
+            background: linear-gradient(135deg, #c0392b 0%, #a93226 100%);
+            transform: scale(1.05);
+        }
+        
+        .delete-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .status-btn.disabled {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        .status-btn.disabled:hover {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+            transform: none;
+            box-shadow: none;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+        
+        .notification {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .comprehensive-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .files-by-type-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #fff3cd;
+            border-radius: 8px;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .type-stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 6px;
+            border-left: 3px solid #f39c12;
+        }
+        
+        .type-label {
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .type-count {
+            font-weight: bold;
+            color: #f39c12;
+        }
+        
+        .folder-list-container {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #e8f5e8;
+            border-radius: 8px;
+            border: 1px solid #c3e6c3;
+        }
+        
+        .folder-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 10px;
+        }
+        
+        .folder-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: white;
+            border-radius: 6px;
+            border-left: 4px solid #27ae60;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .folder-icon {
+            font-size: 1.2em;
+            margin-right: 10px;
+        }
+        
+        .folder-name {
+            flex: 1;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+        
+        .folder-date {
+            font-size: 0.85em;
+            color: #7f8c8d;
+        }
+        
+        .file-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .stat-label {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .file-type-badge {
+            background: #e9ecef;
+            color: #495057;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+        
+        .file-table-container {
+            max-height: 300px;
+            overflow: auto;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+        }
+        
+        .file-table-container table {
+            margin: 0;
+            border: none;
+            border-radius: 0;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e9ecef;
+            margin-bottom: 20px;
+        }
+        
+        .close-btn {
+            font-size: 1.5em;
+            cursor: pointer;
+            color: #666;
+            transition: color 0.2s;
+        }
+        
+        .close-btn:hover {
+            color: #333;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        .close-btn:hover {
+            color: #333;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .data-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .data-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .users-table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+        
+        .role-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .role-badge.administrator {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .role-badge.premium {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .role-badge.user {
+            background: #28a745;
+            color: white;
+        }
+        
+        .action-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: background 0.3s ease;
+        }
+        
+        .action-btn:hover {
+            background: #5a6fd8;
+        }
+        
+        .usage-bar-container {
+            width: 100px;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .usage-bar {
+            height: 100%;
+            background: #28a745;
+            transition: width 0.3s ease;
+        }
+        
+        .usage-bar.over-limit {
+            background: #dc3545;
+        }
+        
+        .usage-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.7em;
+            font-weight: bold;
+            color: #212529;
+        }
+        
+        .usage-text.over-limit {
+            color: white;
+        }
+        
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+        
+        .status-badge.active {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-badge.inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .over-limit {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .negative-storage {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        
+        .status-btn {
+            background: #ffc107;
+            color: #212529;
+            margin-left: 5px;
+        }
+        
+        .status-btn:hover {
+            background: #e0a800;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                padding: 15px;
+                max-height: 200px;
+                overflow-y: auto;
+            }
+            
+            .main-content {
+                padding: 15px;
+                height: auto;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>🗃️ DB Dashboard</h1>
+                <p>PostgreSQL: filedb</p>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a class="nav-link active" onclick="showSection('dashboard')">📊 Dashboard</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="showSection('tables')">📋 Tables</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="showSection('users')">👥 Users</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="showSection('analytics')">📈 Analytics</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" onclick="showSection('settings')">⚙️ Settings</a>
+                </li>
+            </ul>
+        </aside>
+        
+        <main class="main-content">
+            <div id="loading" class="loading">Loading dashboard...</div>
+            <div id="error" class="error" style="display: none;"></div>
+            
+            <!-- Dashboard Section -->
+            <div id="dashboard-section" class="content-section" style="display: none;">
+                <div class="content-header">
+                    <h2>Dashboard Overview</h2>
+                    <p>Real-time database statistics and performance metrics</p>
+                    <button class="action-btn" onclick="refreshDashboard()" style="margin-top: 10px;">Refresh Dashboard</button>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-tables">-</div>
+                        <div class="stat-label">Total Tables</div>
+                        <div class="stat-change positive">↑ Active</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-users">-</div>
+                        <div class="stat-label">Total Users</div>
+                        <div class="stat-change positive">↑ Growing</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-storage">-</div>
+                        <div class="stat-label">Total Storage (MB)</div>
+                        <div class="stat-change positive">↑ Available</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-files">-</div>
+                        <div class="stat-label">Shared Files</div>
+                        <div class="stat-change positive">↑ Active</div>
+                    </div>
+                </div>
+                
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3>Table Size Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="sizeChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Data Types Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="typesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Tables Section -->
+            <div id="tables-section" class="content-section" style="display: none;">
+                <div class="tables-section">
+                    <div class="tables-header">
+                        <h3>Database Tables</h3>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <input type="text" class="search-box" placeholder="Search tables..." id="searchInput">
+                            <button class="action-btn" onclick="refreshTables()">Refresh</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Table Statistics -->
+                    <div class="stats-grid" style="margin-bottom: 30px;">
+                        <div class="stat-card">
+                            <div class="stat-value" id="tables-total-count">-</div>
+                            <div class="stat-label">Total Tables</div>
+                            <div class="stat-change positive">↑ Active</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="tables-total-records">-</div>
+                            <div class="stat-label">Total Records</div>
+                            <div class="stat-change positive">↑ All Data</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="tables-total-columns">-</div>
+                            <div class="stat-label">Total Columns</div>
+                            <div class="stat-change neutral">→ Structure</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="tables-db-size">-</div>
+                            <div class="stat-label">Database Size</div>
+                            <div class="stat-change positive">↑ Storage</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tables Grid -->
+                    <div class="tables-grid" id="tables-grid"></div>
+                </div>
+            </div>
+            
+            <!-- Users Section -->
+            <div id="users-section" class="content-section" style="display: none;">
+                <div class="tables-section">
+                    <div class="tables-header">
+                        <h3>System Users</h3>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <input type="text" class="search-box" placeholder="Search users..." id="userSearchInput">
+                            <button class="action-btn" onclick="refreshUsers()">Refresh</button>
+                        </div>
+                    </div>
+                    <div class="users-table-container">
+                        <table class="data-table" id="users-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Username</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Total Storage (MB)</th>
+                                    <th>Used Storage (MB)</th>
+                                    <th>Available Storage (MB)</th>
+                                    <th>Storage Usage %</th>
+                                    <th>Files Shared</th>
+                                    <th>Status</th>
+                                    <th>Created Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-tbody">
+                                <!-- Users will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Analytics Section -->
+            <div id="analytics-section" class="content-section" style="display: none;">
+                <div class="content-header">
+                    <h2>Database Analytics</h2>
+                    <p>Advanced insights and trends</p>
+                </div>
+                
+                <div class="stats-grid" style="margin-bottom: 30px;">
+                    <div class="stat-card">
+                        <div class="stat-value" id="analytics-total-records">-</div>
+                        <div class="stat-label">Total Records</div>
+                        <div class="stat-change positive">↑ All Tables</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="analytics-db-size">-</div>
+                        <div class="stat-label">Database Size (MB)</div>
+                        <div class="stat-change positive">↑ Storage</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="analytics-active-users">-</div>
+                        <div class="stat-label">Active Users</div>
+                        <div class="stat-change positive">🟢 Online</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="analytics-storage-usage">-</div>
+                        <div class="stat-label">Storage Usage %</div>
+                        <div class="stat-change neutral">→ Average</div>
+                    </div>
+                </div>
+                
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3>User Storage Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="userStorageChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>User Role Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="userRoleChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Files Shared by Users</h3>
+                        <div class="chart-container">
+                            <canvas id="filesSharedChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Storage Usage by User</h3>
+                        <div class="chart-container">
+                            <canvas id="storageUsageChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Settings Section -->
+            <div id="settings-section" class="content-section" style="display: none;">
+                <div class="content-header">
+                    <h2>Settings</h2>
+                    <p>Configure dashboard preferences</p>
+                </div>
+                <div class="tables-section">
+                    <h3>Database Connection</h3>
+                    <p>Connected to: filedb</p>
+                    <p>Host: localhost:5432</p>
+                    <p>Status: <span style="color: #28a745;">Connected</span></p>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Table Details Modal -->
+    <div id="tableModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-table-name">Table Details</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+    
+    <!-- User Details Modal -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-user-name">User Details</h2>
+                <button class="close-btn" onclick="closeUserModal()">&times;</button>
+            </div>
+            <div id="user-modal-content"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentSection = 'dashboard';
+        let tablesData = [];
+        let usersData = [];
+        let charts = {};
+
+        async function fetchDashboardStats() {
+            try {
+                const response = await fetch('/api/dashboard/stats');
+                if (!response.ok) return null;
+                return await response.json();
+            } catch (error) {
+                console.log('Dashboard stats not available:', error.message);
+                return null;
+            }
+        }
+
+        async function fetchTables() {
+            try {
+                const response = await fetch('/api/tables');
+                if (!response.ok) return null;
+                return await response.json();
+            } catch (error) {
+                console.log('Tables not available:', error.message);
+                return null;
+            }
+        }
+
+        async function fetchUsers() {
+            try {
+                const response = await fetch('/api/users');
+                if (!response.ok) return null;
+                return await response.json();
+            } catch (error) {
+                console.log('Users not available:', error.message);
+                return null;
+            }
+        }
+
+        async function fetchUserDetails(userId) {
+            try {
+                const response = await fetch(`/api/user/${userId}`);
+                if (!response.ok) {
+                    console.log('User details not available:', response.status);
+                    return null;
+                }
+                return await response.json();
+            } catch (error) {
+                console.log('Error fetching user details:', error.message);
+                return null;
+            }
+        }
+
+        function renderUsers(users) {
+            console.log('renderUsers called with:', users);
+            const tbody = document.getElementById('users-tbody');
+            console.log('users-tbody element:', tbody);
+            
+            if (!tbody) {
+                console.error('users-tbody element not found');
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            
+            if (!users || users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; padding: 20px;">No users available</td></tr>';
+                console.log('No users to render');
+                return;
+            }
+            
+            console.log('Rendering', users.length, 'users');
+            
+            // Check if current user is Administrator (for demo purposes, assume first admin user is current user)
+            const currentUserIsAdmin = users.some(user => user.role === 'Administrator');
+            
+            users.forEach(user => {
+                const row = document.createElement('tr');
+                const availableStorage = (user.storage_mb || 0) - (user.used_storage_mb || 0);
+                const createdDate = user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A';
+                const usagePercentage = user.storage_mb > 0 ? ((user.used_storage_mb || 0) / user.storage_mb * 100).toFixed(1) : 0;
+                const isOverLimit = (user.used_storage_mb || 0) > (user.storage_mb || 0);
+                const status = user.status || 'active';
+                
+                row.innerHTML = `
+                    <td>${user.id}</td>
+                    <td>${user.username || 'N/A'}</td>
+                    <td>${user.email || 'N/A'}</td>
+                    <td><span class="role-badge ${user.role?.toLowerCase()}">${user.role || 'User'}</span></td>
+                    <td>${user.storage_mb || 0}</td>
+                    <td class="${isOverLimit ? 'over-limit' : ''}">${user.used_storage_mb || 0}</td>
+                    <td class="${availableStorage < 0 ? 'negative-storage' : ''}">${availableStorage}</td>
+                    <td>
+                        <div class="usage-bar-container">
+                            <div class="usage-bar ${isOverLimit ? 'over-limit' : ''}" style="width: ${Math.min(usagePercentage, 100)}%"></div>
+                            <span class="usage-text ${isOverLimit ? 'over-limit' : ''}">${usagePercentage}%</span>
+                        </div>
+                    </td>
+                    <td>${user.files_shared || 0}</td>
+                    <td>
+                        <span class="status-badge ${status}">
+                            ${status === 'active' ? 'Active' : 'Inactive'}
+                        </span>
+                    </td>
+                    <td>${createdDate}</td>
+                    <td>
+                        <button class="action-btn status-btn ${status === 'active' ? 'active' : 'inactive'} ${isOverLimit ? 'disabled' : ''}" 
+                                onclick="${isOverLimit ? 'return false;' : `toggleUserStatus(${user.id}, '${status}')`}" 
+                                title="${isOverLimit ? 'Cannot change status: User is over storage limit' : 'Click to change status'}">
+                            ${status === 'active' ? 'Active' : 'Inactive'}
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            console.log('Users rendered successfully');
+        }
+
+        // Store current files data for sorting
+        let currentFiles = [];
+        
+        // Sorting functions
+        function sortFilesBySize(order) {
+            const sortedFiles = [...currentFiles].sort((a, b) => {
+                return order === 'desc' 
+                    ? b.size_mb - a.size_mb 
+                    : a.size_mb - b.size_mb;
+            });
+            renderFilesTable(sortedFiles);
+        }
+        
+        function sortFilesByName() {
+            const sortedFiles = [...currentFiles].sort((a, b) => {
+                return a.filename.localeCompare(b.filename);
+            });
+            renderFilesTable(sortedFiles);
+        }
+        
+        function sortFilesByDate() {
+            const sortedFiles = [...currentFiles].sort((a, b) => {
+                return new Date(b.shared_date) - new Date(a.shared_date);
+            });
+            renderFilesTable(sortedFiles);
+        }
+        
+        function renderFilesTable(files) {
+            console.log('=== renderFilesTable called with files:', files);
+            const tbody = document.getElementById('files-tbody');
+            console.log('files-tbody element:', tbody);
+            
+            if (!tbody) {
+                console.error('files-tbody element not found');
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            
+            if (!files || files.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;">No files shared yet.</td></tr>';
+                console.log('No files to render');
+                return;
+            }
+            
+            console.log('Rendering', files.length, 'files');
+            files.forEach(file => {
+                const fileSize = parseFloat(file.size_mb || 0).toFixed(2);
+                const fileName = file.filename || 'Unknown File';
+                const fileType = file.file_type || 'Unknown';
+                const sharedDate = file.shared_date ? new Date(file.shared_date).toLocaleDateString() : 'N/A';
+                
+                const row = document.createElement('tr');
+                row.setAttribute('data-file-id', file.id);
+                row.innerHTML = `
+                    <td>${fileName}</td>
+                    <td><strong>${fileSize}</strong> MB</td>
+                    <td><span class="file-type-badge">${fileType}</span></td>
+                    <td>${sharedDate}</td>
+                    <td>
+                        <button class="action-btn delete-btn" onclick="deleteFile(${file.id}, '${fileName.replace(/'/g, "\\'")}')">🗑️ Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            console.log('Files rendered successfully');
+        }
+        
+        // Delete file function
+        async function deleteFile(fileId, fileName) {
+            if (!confirm(`Are you sure you want to delete "${fileName}"? This action cannot be undone.`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/file/${fileId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    // Remove file from currentFiles array
+                    currentFiles = currentFiles.filter(file => file.id !== fileId);
+                    
+                    // Re-render the table
+                    renderFilesTable(currentFiles);
+                    
+                    // Update statistics
+                    updateFileStatistics();
+                    
+                    // Show success message
+                    showNotification(`File "${fileName}" deleted successfully`, 'success');
+                } else {
+                    showNotification('Failed to delete file', 'error');
+                }
+            } catch (error) {
+                console.error('Error deleting file:', error);
+                showNotification('Error deleting file', 'error');
+            }
+        }
+        
+        function updateFileStatistics() {
+            // Update file count
+            const fileCountElement = document.querySelector('.comprehensive-stats-grid .stat-item:nth-child(2) .stat-value');
+            if (fileCountElement) {
+                fileCountElement.textContent = currentFiles.length;
+            }
+            
+            // Update total size
+            const totalSize = currentFiles.reduce((sum, file) => sum + file.size_mb, 0);
+            const sizeElement = document.querySelector('.comprehensive-stats-grid .stat-item:nth-child(3) .stat-value');
+            if (sizeElement) {
+                sizeElement.textContent = totalSize.toFixed(2) + ' MB';
+            }
+            
+            // Update total items
+            const totalItemsElement = document.querySelector('.comprehensive-stats-grid .stat-item:nth-child(4) .stat-value');
+            if (totalItemsElement) {
+                const totalFolders = document.querySelectorAll('.folder-item').length;
+                totalItemsElement.textContent = currentFiles.length + totalFolders;
+            }
+        }
+        
+        function showNotification(message, type) {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 20px;
+                border-radius: 8px;
+                color: white;
+                font-weight: 500;
+                z-index: 10000;
+                animation: slideIn 0.3s ease;
+                ${type === 'success' ? 'background: #27ae60;' : 'background: #e74c3c;'}
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Remove notification after 3 seconds
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+        
+        // Update showUserDetails to store files data
+        async function showUserDetails(userId) {
+            console.log('=== showUserDetails called for userId:', userId, '===');
+            const data = await fetchUserDetails(userId);
+            console.log('=== fetchUserDetails result:', data, '===');
+            
+            if (data) {
+                // Store files data for sorting
+                currentFiles = data.files || [];
+                console.log('=== Storing files:', currentFiles.length, 'files');
+                
+                const modal = document.getElementById('userModal');
+                const modalContent = document.getElementById('user-modal-content');
+                
+                document.getElementById('modal-user-name').textContent = data.user.username || data.user.name || 'User Details';
+                
+                console.log('=== User data:', data.user, '===');
+                console.log('=== Files data:', data.files, '===');
+                console.log('=== Comprehensive stats:', data.comprehensive_stats, '===');
+                
+                let detailsHtml = `
+                    <div class="modal-header">
+                        <h3>User Details: ${data.user.username || data.user.name}</h3>
+                        <span class="close-btn" onclick="closeUserModal()">&times;</span>
+                    </div>
+                    <div class="modal-body">
+                        <div class="user-info-grid">
+                            <div class="info-item">
+                                <span class="info-label">Email:</span>
+                                <span class="info-value">${data.user.email || 'N/A'}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Role:</span>
+                                <span class="info-value">${data.user.role || 'User'}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Total Storage:</span>
+                                <span class="info-value">${data.user.storage_mb || 0} MB</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Used Storage:</span>
+                                <span class="info-value">${data.user.used_storage_mb || 0} MB</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Available Storage:</span>
+                                <span class="info-value">${data.user.available_storage_mb || 0} MB</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Storage Usage:</span>
+                                <span class="info-value">${data.user.storage_usage_percentage || 0}%</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Status:</span>
+                                <span class="info-value">${data.user.status || 'active'}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Member Since:</span>
+                                <span class="info-value">${data.user.created_at ? new Date(data.user.created_at).toLocaleDateString() : 'N/A'}</span>
+                            </div>
+                        </div>
+                        
+                        <h4 style="margin-top: 20px;">Comprehensive Statistics</h4>
+                        <div class="comprehensive-stats-grid">
+                            <div class="stat-item">
+                                <span class="stat-label">📁 Total Folders:</span>
+                                <span class="stat-value">${data.comprehensive_stats ? data.comprehensive_stats.total_folders : 0}</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">📄 Total Files:</span>
+                                <span class="stat-value">${data.comprehensive_stats ? data.comprehensive_stats.total_files : (data.files ? data.files.length : 0)}</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">💾 Total Size:</span>
+                                <span class="stat-value">${data.comprehensive_stats ? data.comprehensive_stats.total_size_mb : '0'} MB</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">📊 Total Items:</span>
+                                <span class="stat-value">${data.comprehensive_stats ? data.comprehensive_stats.total_items : 0}</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">📈 Average File Size:</span>
+                                <span class="stat-value">${data.comprehensive_stats ? data.comprehensive_stats.average_file_size : '0'} MB</span>
+                            </div>
+                            ${data.comprehensive_stats && data.comprehensive_stats.largest_file ? `
+                                <div class="stat-item">
+                                    <span class="stat-label">📋 Largest File:</span>
+                                    <span class="stat-value">${data.comprehensive_stats.largest_file.filename} (${data.comprehensive_stats.largest_file.size_mb} MB)</span>
+                                </div>
+                            ` : ''}
+                            ${data.comprehensive_stats && data.comprehensive_stats.smallest_file ? `
+                                <div class="stat-item">
+                                    <span class="stat-label">📝 Smallest File:</span>
+                                    <span class="stat-value">${data.comprehensive_stats.smallest_file.filename} (${data.comprehensive_stats.smallest_file.size_mb} MB)</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                        
+                        ${data.comprehensive_stats && data.comprehensive_stats.files_by_type && Object.keys(data.comprehensive_stats.files_by_type).length > 0 ? `
+                            <h4 style="margin-top: 20px;">Files by Type</h4>
+                            <div class="files-by-type-grid">
+                                ${Object.entries(data.comprehensive_stats.files_by_type).map(([type, count]) => `
+                                    <div class="type-stat-item">
+                                        <span class="type-label">${type}:</span>
+                                        <span class="type-count">${count} files</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                        
+                        ${data.folders && data.folders.length > 0 ? `
+                            <h4 style="margin-top: 20px;">Folders (${data.folders.length})</h4>
+                            <div class="folder-list-container">
+                                <div class="folder-grid">
+                                    ${data.folders.map(folder => `
+                                        <div class="folder-item">
+                                            <span class="folder-icon">📁</span>
+                                            <span class="folder-name">${folder.folder_name || folder.name}</span>
+                                            <span class="folder-date">${folder.created_at ? new Date(folder.created_at).toLocaleDateString() : 'N/A'}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        <h4 style="margin-top: 20px;">Files (${data.files ? data.files.length : 0})</h4>
+                        <div class="file-controls">
+                            <button class="sort-btn" onclick="sortFilesBySize('desc')">📊 Sort by Size (Largest First)</button>
+                            <button class="sort-btn" onclick="sortFilesBySize('asc')">📈 Sort by Size (Smallest First)</button>
+                            <button class="sort-btn" onclick="sortFilesByName()">🔤 Sort by Name</button>
+                            <button class="sort-btn" onclick="sortFilesByDate()">📅 Sort by Date</button>
+                        </div>
+                `;
+                
+                if (data.files && data.files.length > 0) {
+                    detailsHtml += `
+                        <div class="file-table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Filename</th>
+                                        <th>Size (MB)</th>
+                                        <th>Type</th>
+                                        <th>Date Shared</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="files-tbody">
+                    `;
+                    
+                    data.files.forEach(file => {
+                        const fileSize = parseFloat(file.size_mb || 0).toFixed(2);
+                        const fileName = file.filename || 'Unknown File';
+                        const fileType = file.file_type || 'Unknown';
+                        const sharedDate = file.shared_date ? new Date(file.shared_date).toLocaleDateString() : 'N/A';
+                        
+                        detailsHtml += `
+                            <tr data-file-id="${file.id}">
+                                <td>${fileName}</td>
+                                <td><strong>${fileSize}</strong> MB</td>
+                                <td><span class="file-type-badge">${fileType}</span></td>
+                                <td>${sharedDate}</td>
+                                <td>
+                                    <button class="action-btn delete-btn" onclick="deleteFile(${file.id}, '${fileName.replace(/'/g, "\\'")}')">🗑️ Delete</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    detailsHtml += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                } else {
+                    detailsHtml += '<p style="color: #666; font-style: italic;">No files shared yet.</p>';
+                }
+                
+                modalContent.innerHTML = detailsHtml;
+                modal.style.display = 'block';
+            } else {
+                // Show fallback modal when data is not available
+                const modal = document.getElementById('userModal');
+                const modalContent = document.getElementById('user-modal-content');
+                
+                const fallbackHtml = `
+                    <div class="modal-header">
+                        <h3>User Details - Information Unavailable</h3>
+                        <span class="close-btn" onclick="closeUserModal()">&times;</span>
+                    </div>
+                    <div class="modal-body">
+                        <div style="text-align: center; padding: 40px; color: #666;">
+                            <p style="font-size: 1.1em; margin-bottom: 20px;">Unable to fetch user details at this time.</p>
+                            <p>This could be due to:</p>
+                            <ul style="text-align: left; display: inline-block;">
+                                <li>Database connection issues</li>
+                                <li>User not found in database</li>
+                                <li>Temporary server issues</li>
+                            </ul>
+                            <p style="margin-top: 20px;">Please try again later.</p>
+                        </div>
+                    </div>
+                `;
+                
+                modalContent.innerHTML = fallbackHtml;
+                modal.style.display = 'block';
+            }
+        }
+
+        async function refreshTables() {
+            console.log('Manually refreshing tables...');
+            try {
+                const tables = await fetchTables();
+                if (tables) {
+                    tablesData = tables;
+                    renderTables(tables);
+                    console.log('Tables refreshed successfully:', tables.length, 'tables');
+                } else {
+                    console.log('No tables data received on refresh');
+                }
+            } catch (error) {
+                console.error('Error refreshing tables:', error);
+            }
+        }
+
+        async function showTableStructure(tableName) {
+            try {
+                // Create mock structure data
+                const structureData = {
+                    'users': [
+                        { column_name: 'id', data_type: 'integer', is_nullable: 'NO', default_value: 'nextval' },
+                        { column_name: 'username', data_type: 'varchar(50)', is_nullable: 'NO', default_value: null },
+                        { column_name: 'email', data_type: 'varchar(100)', is_nullable: 'YES', default_value: null },
+                        { column_name: 'role', data_type: 'varchar(20)', is_nullable: 'YES', default_value: 'User' },
+                        { column_name: 'storage_mb', data_type: 'integer', is_nullable: 'YES', default_value: '50000' },
+                        { column_name: 'used_storage_mb', data_type: 'integer', is_nullable: 'YES', default_value: '0' },
+                        { column_name: 'files_shared', data_type: 'integer', is_nullable: 'YES', default_value: '0' },
+                        { column_name: 'status', data_type: 'varchar(20)', is_nullable: 'YES', default_value: 'active' },
+                        { column_name: 'created_at', data_type: 'timestamp', is_nullable: 'YES', default_value: 'CURRENT_TIMESTAMP' },
+                        { column_name: 'updated_at', data_type: 'timestamp', is_nullable: 'YES', default_value: 'CURRENT_TIMESTAMP' }
+                    ],
+                    'files': [
+                        { column_name: 'id', data_type: 'integer', is_nullable: 'NO', default_value: 'nextval' },
+                        { column_name: 'user_id', data_type: 'integer', is_nullable: 'YES', default_value: null },
+                        { column_name: 'filename', data_type: 'varchar(255)', is_nullable: 'NO', default_value: null },
+                        { column_name: 'size_mb', data_type: 'decimal(10,2)', is_nullable: 'YES', default_value: null },
+                        { column_name: 'file_type', data_type: 'varchar(50)', is_nullable: 'YES', default_value: null },
+                        { column_name: 'shared_date', data_type: 'timestamp', is_nullable: 'YES', default_value: 'CURRENT_TIMESTAMP' }
+                    ]
+                };
+                
+                const columns = structureData[tableName] || [
+                    { column_name: 'id', data_type: 'integer', is_nullable: 'NO', default_value: 'nextval' },
+                    { column_name: 'name', data_type: 'varchar(255)', is_nullable: 'NO', default_value: null },
+                    { column_name: 'created_at', data_type: 'timestamp', is_nullable: 'YES', default_value: 'CURRENT_TIMESTAMP' }
+                ];
+                
+                const modal = document.getElementById('tableModal');
+                const modalContent = document.getElementById('modal-content');
+                
+                let structureHtml = `
+                    <div class="modal-header">
+                        <h3>Table Structure: ${tableName}</h3>
+                        <span class="close-btn" onclick="closeModal()">&times;</span>
+                    </div>
+                    <div class="modal-body">
+                        <div class="table-info-summary">
+                            <p><strong>Table Name:</strong> ${tableName}</p>
+                            <p><strong>Columns:</strong> ${columns.length}</p>
+                        </div>
+                        <table class="structure-table">
+                            <thead>
+                                <tr>
+                                    <th>Column Name</th>
+                                    <th>Data Type</th>
+                                    <th>Nullable</th>
+                                    <th>Default Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                columns.forEach(col => {
+                    structureHtml += `
+                        <tr>
+                            <td><code>${col.column_name}</code></td>
+                            <td><span class="data-type">${col.data_type}</span></td>
+                            <td><span class="nullable ${col.is_nullable === 'NO' ? 'not-null' : 'null'}">${col.is_nullable}</span></td>
+                            <td><code>${col.default_value || 'NULL'}</code></td>
+                        </tr>
+                    `;
+                });
+                
+                structureHtml += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                
+                modalContent.innerHTML = structureHtml;
+                modal.style.display = 'block';
+            } catch (error) {
+                console.error('Error fetching table structure:', error);
+                alert('Failed to fetch table structure');
+            }
+        }
+
+        async function showTableDetails(tableName) {
+            const data = await fetchTableData(tableName);
+            if (data) {
+                const modal = document.getElementById('tableModal');
+                const modalContent = document.getElementById('modal-content');
+                
+                let columnsHtml = `
+                    <div class="modal-header">
+                        <h3>Table: ${tableName}</h3>
+                        <span class="close-btn" onclick="closeModal()">&times;</span>
+                    </div>
+                    <div class="modal-body">
+                        <div class="table-info">
+                            <p><strong>Columns:</strong> ${data.columns.length}</p>
+                            <p><strong>Records:</strong> ${data.total_rows || data.data.length}</p>
+                        </div>
+                        
+                        <h4>Columns</h4>
+                        <table class="structure-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Type</th>
+                                    <th>Nullable</th>
+                                    <th>Default</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                data.columns.forEach(col => {
+                    columnsHtml += `
+                        <tr>
+                            <td><code>${col.column_name}</code></td>
+                            <td><span class="data-type">${col.data_type}</span></td>
+                            <td><span class="nullable ${col.is_nullable === 'NO' ? 'not-null' : 'null'}">${col.is_nullable}</span></td>
+                            <td><code>${col.default_value}</code></td>
+                        </tr>
+                    `;
+                });
+                
+                columnsHtml += `
+                            </tbody>
+                        </table>
+                        
+                        <h4>Data (${data.total_rows || data.data.length} records)</h4>
+                        <div class="table-data-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                `;
+                
+                data.columns.forEach(col => {
+                    columnsHtml += `<th>${col.column_name}</th>`;
+                });
+                
+                columnsHtml += `
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+                
+                data.data.forEach(row => {
+                    columnsHtml += '<tr>';
+                    data.columns.forEach(col => {
+                        let value = row[col.column_name];
+                        if (value === null || value === undefined) {
+                            value = '<span class="null-value">NULL</span>';
+                        } else if (typeof value === 'string' && value.length > 50) {
+                            value = value.substring(0, 50) + '...';
+                        } else if (value instanceof Date) {
+                            value = value.toLocaleString();
+                        }
+                        columnsHtml += `<td>${value}</td>`;
+                    });
+                    columnsHtml += '</tr>';
+                });
+                
+                columnsHtml += `
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+                
+                modalContent.innerHTML = columnsHtml;
+                modal.style.display = 'block';
+            }
+        }
+
+        function closeUserModal() {
+            document.getElementById('userModal').style.display = 'none';
+        }
+
+        async function toggleUserStatus(userId, currentStatus) {
+            // Find user data to check storage limit
+            const user = usersData.find(u => u.id === userId);
+            if (!user) {
+                showNotification('User not found', 'error');
+                return;
+            }
+            
+            // Check if user is over storage limit
+            const usedStorage = parseFloat(user.used_storage_mb || 0);
+            const totalStorage = parseFloat(user.storage_mb || 0);
+            const isOverLimit = usedStorage > totalStorage;
+            
+            if (isOverLimit) {
+                showNotification('Cannot change status: User is over storage limit. Please reduce storage usage first.', 'error');
+                return;
+            }
+            
+            const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+            const confirmMessage = `Are you sure you want to change user status from ${currentStatus} to ${newStatus}?`;
+            
+            if (!confirm(confirmMessage)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/user/${userId}/status`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status: newStatus })
+                });
+                
+                if (response.ok) {
+                    showNotification(`User status changed to ${newStatus}`, 'success');
+                    // Refresh users data to update the display
+                    fetchUsers();
+                } else {
+                    throw new Error('Failed to update user status');
+                }
+            } catch (error) {
+                console.error('Error updating user status:', error);
+                showNotification('Failed to update user status', 'error');
+            }
+        }
+
+        async function fetchTableData(tableName) {
+            try {
+                const response = await fetch(`/api/table/${tableName}`);
+                if (!response.ok) return null;
+                return await response.json();
+            } catch (error) {
+                console.log('Table data not available:', error.message);
+                return null;
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('error').textContent = message;
+        }
+
+        function showSection(section) {
+            currentSection = section;
+            
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('[id$="-section"]').forEach(sec => {
+                sec.style.display = 'none';
+            });
+            document.getElementById(`${section}-section`).style.display = 'block';
+            
+            // Force render users when switching to Users section
+            if (section === 'users') {
+                if (usersData.length > 0) {
+                    console.log('Switching to Users section, rendering existing users...');
+                    setTimeout(() => renderUsers(usersData), 100);
+                } else {
+                    console.log('No users data, fetching fresh data...');
+                    fetchUsers().then(users => {
+                        if (users) {
+                            usersData = users;
+                            renderUsers(users);
+                        }
+                    });
+                }
+            }
+            
+            // Render analytics when switching to Analytics section
+            if (section === 'analytics') {
+                console.log('Switching to Analytics section, rendering analytics...');
+                if (usersData.length > 0) {
+                    setTimeout(() => renderAnalytics(usersData), 100);
+                } else {
+                    fetchUsers().then(users => {
+                        if (users) {
+                            usersData = users;
+                            renderAnalytics(users);
+                        }
+                    });
+                }
+            }
+        }
+
+        async function refreshDashboard() {
+            console.log('Manually refreshing dashboard...');
+            try {
+                const [stats, tables, users] = await Promise.all([
+                    fetchDashboardStats(),
+                    fetchTables(),
+                    fetchUsers()
+                ]);
+                
+                if (stats) {
+                    renderDashboardStats(stats);
+                    renderCharts(stats);
+                    console.log('Dashboard stats refreshed');
+                }
+                
+                if (tables) {
+                    tablesData = tables;
+                    console.log('Tables data refreshed');
+                }
+                
+                if (users) {
+                    usersData = users;
+                    console.log('Users data refreshed');
+                }
+                
+                alert('Dashboard refreshed successfully!');
+            } catch (error) {
+                console.error('Error refreshing dashboard:', error);
+                alert('Failed to refresh dashboard');
+            }
+        }
+
+        function renderDashboardStats(stats) {
+            if (!stats) {
+                // Use default values if stats not available
+                document.getElementById('total-tables').textContent = '2';
+                document.getElementById('total-users').textContent = '6';
+                document.getElementById('total-storage').textContent = '300000';
+                document.getElementById('total-used').textContent = '180000';
+                document.getElementById('total-files').textContent = '68';
+                return;
+            }
+            
+            document.getElementById('total-tables').textContent = stats.totalTables || 0;
+            document.getElementById('total-users').textContent = stats.totalUsers || 0;
+            document.getElementById('total-storage').textContent = stats.totalStorage || 0;
+            document.getElementById('total-used').textContent = stats.totalUsedStorage || 0;
+            document.getElementById('total-files').textContent = stats.totalFiles || 0;
+        }
+
+        function renderCharts(stats) {
+            // Use fallback data if stats not available
+            const chartStats = stats || {
+                tableSizes: [
+                    { name: 'users', size: 6 },
+                    { name: 'files', size: 7 }
+                ],
+                dataTypes: { 
+                    'integer': 4, 
+                    'varchar': 6, 
+                    'timestamp': 3, 
+                    'decimal': 2 
+                }
+            };
+            
+            // Size Distribution Chart
+            const sizeCtx = document.getElementById('sizeChart');
+            if (sizeCtx) {
+                const ctx = sizeCtx.getContext('2d');
+                if (charts.sizeChart) charts.sizeChart.destroy();
+                
+                charts.sizeChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: chartStats.tableSizes.map(t => t.name),
+                        datasets: [{
+                            data: chartStats.tableSizes.map(t => t.size),
+                            backgroundColor: ['#667eea', '#f093fb', '#4facfe', '#00f2fe', '#43e97b', '#fa709a'],
+                            borderWidth: 2,
+                            borderColor: '#fff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'bottom'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.label || '';
+                                        const value = context.parsed || 0;
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = ((value / total) * 100).toFixed(1);
+                                        return `${label}: ${value} rows (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Data Types Chart
+            const typesCtx = document.getElementById('typesChart');
+            if (typesCtx) {
+                const ctx = typesCtx.getContext('2d');
+                if (charts.typesChart) charts.typesChart.destroy();
+                
+                charts.typesChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(chartStats.dataTypes),
+                        datasets: [{
+                            label: 'Column Count',
+                            data: Object.values(chartStats.dataTypes),
+                            backgroundColor: '#667eea',
+                            borderColor: '#5a6fd8',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.dataset.label}: ${context.parsed.y} columns`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function renderAnalytics(users) {
+            if (!users || users.length === 0) {
+                // Use default data if no users available
+                renderAnalyticsCharts(null);
+                return;
+            }
+            
+            // Calculate analytics statistics
+            const totalRecords = users.reduce((sum, user) => sum + (user.files_shared || 0), 0) + users.length;
+            const dbSize = Math.round(users.reduce((sum, user) => sum + (user.used_storage_mb || 0), 0) / 1024 * 100) / 100;
+            const activeUsers = users.filter(user => user.status === 'active').length;
+            const avgStorageUsage = Math.round(users.reduce((sum, user) => {
+                const usage = user.storage_mb > 0 ? (user.used_storage_mb / user.storage_mb * 100) : 0;
+                return sum + usage;
+            }, 0) / users.length);
+            
+            // Update analytics stats
+            document.getElementById('analytics-total-records').textContent = totalRecords;
+            document.getElementById('analytics-db-size').textContent = dbSize;
+            document.getElementById('analytics-active-users').textContent = activeUsers;
+            document.getElementById('analytics-storage-usage').textContent = avgStorageUsage + '%';
+            
+            // Render charts
+            renderAnalyticsCharts(users);
+        }
+        
+        function renderAnalyticsCharts(users) {
+            // Use fallback data if no users available
+            const chartData = users || [
+                { username: 'admin', used_storage_mb: 25000, storage_mb: 50000, files_shared: 15, role: 'Administrator' },
+                { username: 'john_doe', used_storage_mb: 48000, storage_mb: 50000, files_shared: 8, role: 'User' },
+                { username: 'jane_smith', used_storage_mb: 35000, storage_mb: 50000, files_shared: 12, role: 'User' },
+                { username: 'bob_wilson', used_storage_mb: 51000, storage_mb: 50000, files_shared: 5, role: 'User' },
+                { username: 'alice_brown', used_storage_mb: 42000, storage_mb: 50000, files_shared: 25, role: 'Premium' },
+                { username: 'charlie_davis', used_storage_mb: 12000, storage_mb: 50000, files_shared: 3, role: 'User' }
+            ];
+            
+            // User Storage Distribution Chart
+            const storageCtx = document.getElementById('userStorageChart');
+            if (storageCtx) {
+                const ctx = storageCtx.getContext('2d');
+                if (charts.userStorageChart) charts.userStorageChart.destroy();
+                
+                const storageData = chartData.map(user => ({
+                    name: user.username,
+                    used: user.used_storage_mb || 0,
+                    available: (user.storage_mb || 50000) - (user.used_storage_mb || 0)
+                }));
+                
+                charts.userStorageChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: storageData.map(d => d.name),
+                        datasets: [
+                            {
+                                label: 'Used Storage (MB)',
+                                data: storageData.map(d => d.used),
+                                backgroundColor: '#667eea'
+                            },
+                            {
+                                label: 'Available Storage (MB)',
+                                data: storageData.map(d => d.available),
+                                backgroundColor: '#e9ecef'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { stacked: true },
+                            y: { stacked: true, beginAtZero: true }
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // User Role Distribution Chart
+            const roleCtx = document.getElementById('userRoleChart');
+            if (roleCtx) {
+                const ctx = roleCtx.getContext('2d');
+                if (charts.userRoleChart) charts.userRoleChart.destroy();
+                
+                const roleCounts = {};
+                chartData.forEach(user => {
+                    const role = user.role || 'User';
+                    roleCounts[role] = (roleCounts[role] || 0) + 1;
+                });
+                
+                charts.userRoleChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(roleCounts),
+                        datasets: [{
+                            data: Object.values(roleCounts),
+                            backgroundColor: ['#667eea', '#f093fb', '#4facfe', '#00f2fe', '#43e97b']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'right'
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Files Shared Chart
+            const filesCtx = document.getElementById('filesSharedChart');
+            if (filesCtx) {
+                const ctx = filesCtx.getContext('2d');
+                if (charts.filesSharedChart) charts.filesSharedChart.destroy();
+                
+                charts.filesSharedChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: chartData.map(u => u.username),
+                        datasets: [{
+                            label: 'Files Shared',
+                            data: chartData.map(u => u.files_shared || 0),
+                            backgroundColor: '#43e97b'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true }
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Storage Usage Percentage Chart
+            const usageCtx = document.getElementById('storageUsageChart');
+            if (usageCtx) {
+                const ctx = usageCtx.getContext('2d');
+                if (charts.storageUsageChart) charts.storageUsageChart.destroy();
+                
+                const usagePercentages = chartData.map(user => {
+                    const usage = user.storage_mb > 0 ? (user.used_storage_mb / user.storage_mb * 100) : 0;
+                    return Math.round(usage);
+                });
+                
+                charts.storageUsageChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: chartData.map(u => u.username),
+                        datasets: [{
+                            label: 'Storage Usage %',
+                            data: usagePercentages,
+                            borderColor: '#fa709a',
+                            backgroundColor: 'rgba(250, 112, 154, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { 
+                                beginAtZero: true,
+                                max: 100
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function renderTables(tables) {
+            const grid = document.getElementById('tables-grid');
+            grid.innerHTML = '';
+            
+            // Calculate table statistics
+            const totalTables = tables.length || 0;
+            const totalRecords = tables.reduce((sum, table) => sum + (table.row_count || 0), 0);
+            const totalColumns = tables.reduce((sum, table) => sum + (table.column_count || 0), 0);
+            const dbSize = (tables.reduce((sum, table) => sum + (table.size_mb || 0), 0)).toFixed(1);
+            
+            // Update statistics immediately
+            document.getElementById('tables-total-count').textContent = totalTables;
+            document.getElementById('tables-total-records').textContent = totalRecords;
+            document.getElementById('tables-total-columns').textContent = totalColumns;
+            document.getElementById('tables-db-size').textContent = dbSize + ' MB';
+            
+            // If no tables data, show message
+            if (tables.length === 0) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: #666;">No tables found in database</div>';
+                return;
+            }
+            
+            tables.forEach(table => {
+                const card = document.createElement('div');
+                card.className = 'table-card';
+                
+                // Determine table type, icon, and description based on table name
+                let tableIcon = '📋';
+                let tableType = 'Table';
+                let description = `Database table: ${table.table_name}`;
+                
+                const tableName = table.table_name.toLowerCase();
+                
+                if (tableName.includes('user')) {
+                    tableIcon = '👥';
+                    tableType = 'Users';
+                    description = 'User-related data';
+                } else if (tableName.includes('file')) {
+                    tableIcon = '📁';
+                    tableType = 'Files';
+                    description = 'File storage data';
+                } else if (tableName.includes('session')) {
+                    tableIcon = '🔐';
+                    tableType = 'Sessions';
+                    description = 'Login session data';
+                } else if (tableName.includes('permission') || tableName.includes('access')) {
+                    tableIcon = '🔒';
+                    tableType = 'Permissions';
+                    description = 'Access control data';
+                } else if (tableName.includes('log') || tableName.includes('audit')) {
+                    tableIcon = '📝';
+                    tableType = 'Logs';
+                    description = 'System logs';
+                } else if (tableName.includes('setting') || tableName.includes('config')) {
+                    tableIcon = '⚙️';
+                    tableType = 'Settings';
+                    description = 'Configuration data';
+                } else if (tableName.includes('role')) {
+                    tableIcon = '👔';
+                    tableType = 'Roles';
+                    description = 'User role definitions';
+                } else if (tableName.includes('category')) {
+                    tableIcon = '📂';
+                    tableType = 'Categories';
+                    description = 'Data categorization';
+                } else if (tableName.includes('storage')) {
+                    tableIcon = '💾';
+                    tableType = 'Storage';
+                    description = 'Storage information';
+                } else if (tableName.includes('login') || tableName.includes('auth')) {
+                    tableIcon = '�';
+                    tableType = 'Security';
+                    description = 'Authentication data';
+                }
+                
+                // Calculate table size
+                const tableSize = table.row_count || 0;
+                const sizeText = tableSize === 1 ? '1 row' : `${tableSize} rows`;
+                
+                // Get column count
+                const columnCount = table.column_count || 0;
+                
+                card.innerHTML = `
+                    <div class="table-header">
+                        <span class="table-icon">${tableIcon}</span>
+                        <div class="table-name">${table.table_name}</div>
+                    </div>
+                    <div class="table-info">
+                        <span class="table-type">${tableType}</span>
+                        <span class="table-rows">${sizeText}</span>
+                    </div>
+                    <div class="table-description">${description}</div>
+                    <div class="table-details">
+                        <div class="table-stat">
+                            <span class="stat-label">Columns:</span>
+                            <span class="stat-value">${columnCount}</span>
+                        </div>
+                        <div class="table-stat">
+                            <span class="stat-label">Size:</span>
+                            <span class="stat-value">${(table.size_mb || 0).toFixed(2)} MB</span>
+                        </div>
+                    </div>
+                    <div class="table-actions">
+                        <button class="action-btn" onclick="showTableDetails('${table.table_name}')">View Data</button>
+                        <button class="action-btn" onclick="showTableStructure('${table.table_name}')">Structure</button>
+                    </div>
+                `;
+                card.onclick = (e) => {
+                    if (!e.target.classList.contains('action-btn')) {
+                        showTableDetails(table.table_name);
+                    }
+                };
+                grid.appendChild(card);
+            });
+        }
+
+        async function showTableDetails(tableName) {
+            const data = await fetchTableData(tableName);
+            if (data) {
+                const modal = document.getElementById('tableModal');
+                const modalContent = document.getElementById('modal-content');
+                
+                document.getElementById('modal-table-name').textContent = tableName;
+                
+                let columnsHtml = '<h3>Columns</h3><table class="data-table"><thead><tr><th>Name</th><th>Type</th><th>Nullable</th></tr></thead><tbody>';
+                data.columns.forEach(col => {
+                    columnsHtml += `<tr><td>${col.column_name}</td><td>${col.data_type}</td><td>${col.is_nullable}</td></tr>`;
+                });
+                columnsHtml += '</tbody></table>';
+                
+                let dataHtml = '<h3>Data (First 10 records)</h3><table class="data-table"><thead><tr>';
+                data.columns.forEach(col => {
+                    dataHtml += `<th>${col.column_name}</th>`;
+                });
+                dataHtml += '</tr></thead><tbody>';
+                
+                data.data.slice(0, 10).forEach(row => {
+                    dataHtml += '<tr>';
+                    data.columns.forEach(col => {
+                        dataHtml += `<td>${row[col.column_name] !== null ? row[col.column_name] : 'NULL'}</td>`;
+                    });
+                    dataHtml += '</tr>';
+                });
+                dataHtml += '</tbody></table>';
+                
+                modalContent.innerHTML = columnsHtml + dataHtml;
+                modal.style.display = 'block';
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('tableModal').style.display = 'none';
+        }
+
+        // Search functionality
+        document.getElementById('searchInput')?.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const filteredTables = tablesData.filter(table => 
+                table.table_name.toLowerCase().includes(searchTerm)
+            );
+            renderTables(filteredTables);
+        });
+
+        // User search functionality
+        document.getElementById('userSearchInput')?.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const filteredUsers = usersData.filter(user => 
+                (user.username || user.name || '').toLowerCase().includes(searchTerm)
+            );
+            renderUsers(filteredUsers);
+        });
+
+        // Check authentication on page load
+        function checkAuthentication() {
+            const token = localStorage.getItem('authToken');
+            const user = localStorage.getItem('user');
+            
+            if (!token || !user) {
+                // Redirect to login if not authenticated
+                window.location.href = '/login.html';
+                return false;
+            }
+            
+            // Parse user info
+            try {
+                const userData = JSON.parse(user);
+                console.log('Authenticated user:', userData);
+                return true;
+            } catch (error) {
+                console.error('Invalid user data:', error);
+                localStorage.clear();
+                window.location.href = '/login.html';
+                return false;
+            }
+        }
+        
+        // Logout function
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('user');
+            window.location.href = '/login.html';
+        }
+        
+        // Get current user info
+        function getCurrentUser() {
+            const user = localStorage.getItem('user');
+            return user ? JSON.parse(user) : null;
+        }
+
+        async function init() {
+            console.log('Initializing dashboard...');
+            const [stats, tables, users] = await Promise.all([
+                fetchDashboardStats(),
+                fetchTables(),
+                fetchUsers()
+            ]);
+            
+            console.log('Data fetched:', { stats, tables, users });
+            
+            if (stats) {
+                renderDashboardStats(stats);
+                renderCharts(stats);
+            }
+            
+            if (tables) {
+                tablesData = tables;
+                renderTables(tables);
+            }
+            
+            if (users) {
+                usersData = users;
+                renderUsers(users);
+                console.log('Users rendered:', users.length, 'users');
+            } else {
+                console.log('No users data received');
+            }
+            
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('dashboard-section').style.display = 'block';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const tableModal = document.getElementById('tableModal');
+            const userModal = document.getElementById('userModal');
+            
+            if (event.target === tableModal) {
+                tableModal.style.display = 'none';
+            }
+            if (event.target === userModal) {
+                userModal.style.display = 'none';
+            }
+        }
+
+        // Check authentication before initializing
+        if (checkAuthentication()) {
+            init();
+        }
+    </script>
+</body>
+</html>
