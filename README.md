@@ -11,6 +11,23 @@ A web application built with Express.js and Node.js to connect to a PostgreSQL d
 - Modern, responsive web interface
 - Error handling and loading states
 
+## Screenshots
+
+### Dashboard Overview
+![Dashboard](public/img/desktop.png)
+
+### Analytics View
+![Analytics](public/img/Analtics.png)
+
+### User Management
+![Users](public/img/User.png)
+
+### File Management
+![Files and Folders](public/img/Files and folder.png)
+
+### Database Connections
+![Connections](public/img/Connections.png)
+
 ## Setup
 
 1. **Install dependencies:**
