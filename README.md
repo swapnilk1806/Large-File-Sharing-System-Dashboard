@@ -14,19 +14,19 @@ A web application built with Express.js and Node.js to connect to a PostgreSQL d
 ## Screenshots
 
 ### Dashboard Overview
-![Dashboard](public/img/desktop.png)
+![Dashboard](screenshots/desktop.png)
 
 ### Analytics View
-![Analytics](public/img/Analtics.png)
+![Analytics](screenshots/Analtics.png)
 
 ### User Management
-![Users](public/img/User.png)
+![Users](screenshots/User.png)
 
 ### File Management
-![Files and Folders](public/img/Files and folder.png)
+![Files and Folders](screenshots/Files and folder.png)
 
 ### Database Connections
-![Connections](public/img/Connections.png)
+![Connections](screenshots/Connections.png)
 
 ## Setup
 
