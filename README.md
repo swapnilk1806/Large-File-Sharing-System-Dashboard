@@ -17,7 +17,7 @@ A web application built with Express.js and Node.js to connect to a PostgreSQL d
 ![Dashboard](screenshots/desktop.png)
 
 ### Analytics View
-![Analytics](screenshots/Analtics.png)
+![Analytics](screenshots/Analytics.png)
 
 ### User Management
 ![Users](screenshots/User.png)
@@ -67,8 +67,32 @@ Admin/
 ├── db.js              # PostgreSQL database connection
 ├── .env               # Environment variables (database config)
 ├── package.json       # Node.js project configuration
-├── public/
-│   └── index.html    # Frontend web interface
+├── package-lock.json  # Dependency lock file
+├── start.sh           # Startup script
+├── controllers/       # Application controllers
+│   ├── authController.js
+│   ├── dashboardController.js
+│   └── userController.js
+├── models/            # Data models
+│   ├── dashboardModel.js
+│   └── userModel.js
+├── routes/            # API routes
+│   ├── authRoutes.js
+│   ├── dashboardRoutes.js
+│   └── userRoutes.js
+├── middleware/        # Custom middleware
+│   └── auth.js
+├── views/             # View templates
+│   ├── dashboardView.js
+│   └── userView.js
+├── public/            # Static assets
+│   ├── index.html     # Main dashboard page
+│   ├── login.html     # Login page
+│   ├── register.html  # Registration page
+│   ├── css/           # Stylesheets
+│   ├── js/            # JavaScript files
+│   └── img/           # Images
+├── screenshots/       # Project screenshots
 └── README.md         # This file
 ```
 
