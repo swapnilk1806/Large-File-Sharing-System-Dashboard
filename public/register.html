@@ -23,11 +23,24 @@
         
         .register-container {
             background: white;
-            padding: 40px;
-            border-radius: 12px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 50px 40px;
+            border-radius: 16px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
             width: 100%;
-            max-width: 450px;
+            max-width: 480px;
+            backdrop-filter: blur(10px);
+            animation: slideUp 0.5s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
         
         .register-header {
@@ -35,10 +48,30 @@
             margin-bottom: 30px;
         }
         
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .logo-icon {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
         .register-header h2 {
             color: #333;
-            margin-bottom: 10px;
-            font-size: 2em;
+            margin-bottom: 8px;
+            font-size: 1.8em;
             font-weight: 600;
         }
         
@@ -60,17 +93,30 @@
         
         .form-group input {
             width: 100%;
-            padding: 12px;
+            padding: 14px 12px 14px 45px;
             border: 2px solid #e9ecef;
             border-radius: 8px;
             font-size: 16px;
-            transition: border-color 0.3s ease;
+            transition: all 0.3s ease;
+            background: #fafafa;
         }
         
         .form-group input:focus {
             outline: none;
             border-color: #667eea;
             box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            background: white;
+            transform: translateY(-1px);
+        }
+        
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #666;
+            font-size: 18px;
+            pointer-events: none;
         }
         
         .register-btn {
@@ -142,8 +188,11 @@
 <body>
     <div class="register-container">
         <div class="register-header">
-            <h2>Create Account</h2>
-            <p>Register to access the file management system</p>
+            <div class="logo-section">
+                <div class="logo-icon">📁</div>
+                <h2>Join File Sharing System</h2>
+            </div>
+            <p>Create your account to access secure file management</p>
         </div>
         
         <div id="error-message" class="error-message"></div>
@@ -152,16 +201,19 @@
         <form id="registerForm">
             <div class="form-group">
                 <label for="username">Username</label>
+                <span class="input-icon">👤</span>
                 <input type="text" id="username" name="username" required placeholder="Choose a username">
             </div>
             
             <div class="form-group">
                 <label for="email">Email</label>
+                <span class="input-icon">📧</span>
                 <input type="email" id="email" name="email" required placeholder="Enter your email">
             </div>
             
             <div class="form-group">
                 <label for="password">Password</label>
+                <span class="input-icon">🔒</span>
                 <input type="password" id="password" name="password" required placeholder="Create a password">
                 <div class="password-requirements">
                     Password must be at least 6 characters long
@@ -170,6 +222,7 @@
             
             <div class="form-group">
                 <label for="confirmPassword">Confirm Password</label>
+                <span class="input-icon">🔒</span>
                 <input type="password" id="confirmPassword" name="confirmPassword" required placeholder="Confirm your password">
             </div>
             
@@ -221,16 +274,11 @@
                 const data = await response.json();
                 
                 if (response.ok) {
-                    successDiv.textContent = 'Registration successful! Redirecting to login...';
-                    successDiv.style.display = 'block';
-                    
                     // Clear form
                     document.getElementById('registerForm').reset();
                     
-                    // Redirect to login after short delay
-                    setTimeout(() => {
-                        window.location.href = 'login.html';
-                    }, 2000);
+                    // Redirect immediately to login
+                    window.location.href = 'login.html';
                 } else {
                     throw new Error(data.message || 'Registration failed');
                 }

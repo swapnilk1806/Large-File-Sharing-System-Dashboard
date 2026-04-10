@@ -5,6 +5,7 @@ function setupAuthRoutes(app, pool) {
 
     app.post('/api/auth/register', authController.register.bind(authController));
     app.post('/api/auth/login', authController.login.bind(authController));
+    app.post('/api/auth/change-password', authController.changePassword.bind(authController));
 }
 
 module.exports = setupAuthRoutes;

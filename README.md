@@ -13,9 +13,6 @@ A web application built with Express.js and Node.js to connect to a PostgreSQL d
 
 ## Screenshots
 
-### Dashboard Overview
-![Dashboard](screenshots/desktop.png)
-
 ### Analytics View
 ![Analytics](screenshots/Analytics.png)
 

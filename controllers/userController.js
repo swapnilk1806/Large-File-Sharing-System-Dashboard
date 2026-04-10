@@ -11,6 +11,31 @@ class UserController {
             const testQuery = await this.pool.query('SELECT 1 as test');
             console.log('Database connection test:', testQuery.rows[0]);
             
+            // Add debug endpoint check
+            if (req.query.debug === 'true') {
+                console.log('=== DEBUG MODE: Showing raw database data ===');
+                const debugResult = await this.pool.query(`
+                    SELECT column_name, data_type, is_nullable
+                    FROM information_schema.columns 
+                    WHERE table_name = 'users' 
+                    AND table_schema = 'public'
+                    ORDER BY ordinal_position
+                `);
+                
+                const rawUsers = await this.pool.query(`
+                    SELECT *
+                    FROM users 
+                    ORDER BY id ASC
+                    LIMIT 3
+                `);
+                
+                return res.json({
+                    columns: debugResult.rows,
+                    users: rawUsers.rows,
+                    message: 'Debug information - check console for detailed field analysis'
+                });
+            }
+            
             // Check if users table exists
             const tableCheck = await this.pool.query(`
                 SELECT EXISTS (
@@ -94,28 +119,62 @@ class UserController {
                     }
                     
                     // Get used storage from database if available
-                    if (user.used_storage_mb !== undefined) {
-                        let rawUsed = parseFloat(user.used_storage_mb || 0) || 0;
-                        // Only convert if it's clearly in bytes (very large numbers)
-                        if (rawUsed > 1000000) {
-                            rawUsed = rawUsed / 1048576; // Convert bytes to MB
-                            console.log(`CONVERTED used storage: ${user.used_storage_mb} bytes -> ${rawUsed.toFixed(2)} MB`);
+                    console.log(`=== DEBUG: Checking storage fields for user ${user.username || user.id} ===`);
+                    console.log('All user fields:', Object.keys(user));
+                    Object.keys(user).forEach(key => {
+                        if (key.toLowerCase().includes('storage') || key.toLowerCase().includes('space') || key.toLowerCase().includes('size') || key.toLowerCase().includes('used')) {
+                            console.log(`- ${key}: ${user[key]} (type: ${typeof user[key]})`);
                         }
-                        usedStorage = rawUsed;
-                    } else if (user.total_storage_used !== undefined) {
-                        let rawUsed = parseFloat(user.total_storage_used || 0) || 0;
-                        if (rawUsed > 1000000) {
-                            rawUsed = rawUsed / 1048576; // Convert bytes to MB
-                            console.log(`CONVERTED used storage: ${user.total_storage_used} bytes -> ${rawUsed.toFixed(2)} MB`);
+                    });
+                    
+                    // Check for used storage with comprehensive field detection
+                    const storageFields = [
+                        'total_storage_used', 'used_storage_mb', 'storage_used',
+                        'used_storage', 'storage_usage', 'space_used',
+                        'used_space', 'disk_usage', 'file_size', 'total_used',
+                        'current_usage', 'actual_used', 'consumed_storage'
+                    ];
+                    
+                    let foundStorageField = null;
+                    for (const field of storageFields) {
+                        if (user[field] !== undefined && user[field] !== null) {
+                            foundStorageField = field;
+                            console.log(`Found storage field: ${field} = ${user[field]}`);
+                            break;
                         }
-                        usedStorage = rawUsed;
-                    } else if (user.storage_used !== undefined) {
-                        let rawUsed = parseFloat(user.storage_used || 0) || 0;
-                        if (rawUsed > 1000000) {
-                            rawUsed = rawUsed / 1048576; // Convert bytes to MB
-                            console.log(`CONVERTED used storage: ${user.storage_used} bytes -> ${rawUsed.toFixed(2)} MB`);
+                    }
+                    
+                    if (foundStorageField) {
+                        let rawValue = user[foundStorageField];
+                        console.log(`Raw used storage value from ${foundStorageField}: ${rawValue} (type: ${typeof rawValue})`);
+                        
+                        // Handle string values properly
+                        let rawUsed = 0;
+                        if (typeof rawValue === 'string') {
+                            // Remove any non-numeric characters and convert
+                            rawUsed = parseFloat(rawValue.replace(/[^0-9.]/g, '')) || 0;
+                            console.log(`Parsed string value: ${rawValue} -> ${rawUsed}`);
+                        } else {
+                            rawUsed = parseFloat(rawValue || 0) || 0;
                         }
+                        
+                        // Convert bytes to MB if needed (32167906 bytes should be ~30.67 MB)
+                        if (rawUsed > 10000) { // If value is very large, assume it's in bytes
+                            const originalValue = rawUsed;
+                            rawUsed = rawUsed / 1048576; // Convert bytes to MB
+                            console.log(`CONVERTED used storage: ${originalValue} bytes -> ${rawUsed.toFixed(2)} MB`);
+                        } else if (rawUsed < 1 && rawUsed > 0) {
+                            // If value is very small, it might be in GB
+                            const originalValue = rawUsed;
+                            rawUsed = rawUsed * 1024; // Convert GB to MB
+                            console.log(`CONVERTED used storage: ${originalValue} GB -> ${rawUsed.toFixed(2)} MB`);
+                        }
+                        
                         usedStorage = rawUsed;
+                        console.log(`Final used storage: ${usedStorage.toFixed(2)} MB`);
+                    } else {
+                        console.log('No storage field found, using default 0');
+                        usedStorage = 0;
                     }
                     
                     // Calculate available storage and usage percentage
@@ -195,40 +254,39 @@ class UserController {
             const { userId } = req.params;
             console.log(`=== Fetching details for user ID: ${userId} ===`);
             
-            // First, try to get basic user information with a simple query
-            let userResult;
-            try {
-                userResult = await this.pool.query(`
-                    SELECT id, username, email, status, created_at, updated_at
-                    FROM users 
-                    WHERE id = $1
-                `, [userId]);
-                console.log(`=== Basic user query successful, found ${userResult.rows.length} rows`);
-            } catch (userQueryError) {
-                console.log('=== Basic user query failed, trying with available columns:', userQueryError.message);
-                
-                // If basic query fails, try to get available columns first
-                const userColumnsQuery = `
-                    SELECT column_name 
-                    FROM information_schema.columns 
-                    WHERE table_name = 'users' 
-                    AND table_schema = 'public'
-                    ORDER BY ordinal_position
-                `;
-                
-                const columnsResult = await this.pool.query(userColumnsQuery);
-                const userColumns = columnsResult.rows.map(row => row.column_name);
-                const selectUserColumns = userColumns.join(', ');
-                
-                console.log(`=== Available user columns: ${userColumns.join(', ')}`);
-                
-                userResult = await this.pool.query(`
-                    SELECT ${selectUserColumns}
-                    FROM users 
-                    WHERE id = $1
-                `, [userId]);
-                console.log(`=== Dynamic user query successful, found ${userResult.rows.length} rows`);
-            }
+            // Get all available columns first, then query for the user
+            const columnsResult = await this.pool.query(`
+                SELECT column_name 
+                FROM information_schema.columns 
+                WHERE table_name = 'users' 
+                AND table_schema = 'public'
+                ORDER BY ordinal_position
+            `);
+            
+            const availableColumns = columnsResult.rows.map(row => row.column_name);
+            const selectUserColumns = availableColumns.join(', ');
+            
+            console.log(`=== Available user columns: ${availableColumns.join(', ')}`);
+            
+            // First, let's see what users are available
+            const allUsersResult = await this.pool.query(`
+                SELECT id, username 
+                FROM users 
+                ORDER BY id ASC
+            `);
+            
+            console.log(`=== Available users in database:`);
+            allUsersResult.rows.forEach(user => {
+                console.log(`- ID: ${user.id}, Username: ${user.username}`);
+            });
+            
+            const userResult = await this.pool.query(`
+                SELECT ${selectUserColumns}
+                FROM users 
+                WHERE id = $1
+            `, [userId]);
+            
+            console.log(`=== User query successful, found ${userResult.rows.length} rows for user ID: ${userId}`);
             
             if (userResult.rows.length === 0) {
                 console.log(`=== User ${userId} not found in database`);
@@ -292,31 +350,63 @@ class UserController {
                 totalStorage = rawStorage;
             }
             
-            // Handle storage fields and convert bytes to MB if needed
-            if (user.used_storage_mb !== undefined) {
-                let rawUsed = parseFloat(user.used_storage_mb || 0) || 0;
-                console.log(`Raw used_storage_mb value: ${rawUsed}`);
+            // Get used storage with comprehensive field detection
+            console.log(`=== DEBUG: Checking storage fields for user ${user.username || user.id} (getUserById) ===`);
+            console.log('All user fields:', Object.keys(user));
+            Object.keys(user).forEach(key => {
+                if (key.toLowerCase().includes('storage') || key.toLowerCase().includes('space') || key.toLowerCase().includes('size') || key.toLowerCase().includes('used')) {
+                    console.log(`- ${key}: ${user[key]} (type: ${typeof user[key]})`);
+                }
+            });
+            
+            // Check for used storage with comprehensive field detection
+            const storageFields = [
+                'total_storage_used', 'used_storage_mb', 'storage_used',
+                'used_storage', 'storage_usage', 'space_used',
+                'used_space', 'disk_usage', 'file_size', 'total_used',
+                'current_usage', 'actual_used', 'consumed_storage'
+            ];
+            
+            let foundStorageField = null;
+            for (const field of storageFields) {
+                if (user[field] !== undefined && user[field] !== null) {
+                    foundStorageField = field;
+                    console.log(`Found storage field: ${field} = ${user[field]}`);
+                    break;
+                }
+            }
+            
+            if (foundStorageField) {
+                let rawValue = user[foundStorageField];
+                console.log(`Raw used storage value from ${foundStorageField}: ${rawValue} (type: ${typeof rawValue})`);
                 
-                // Convert bytes to MB - 34563643 bytes should become 32.96 MB
-                if (rawUsed >= 1000) { // Any value >= 1000 is likely in bytes
+                // Handle string values properly
+                let rawUsed = 0;
+                if (typeof rawValue === 'string') {
+                    // Remove any non-numeric characters and convert
+                    rawUsed = parseFloat(rawValue.replace(/[^0-9.]/g, '')) || 0;
+                    console.log(`Parsed string value: ${rawValue} -> ${rawUsed}`);
+                } else {
+                    rawUsed = parseFloat(rawValue || 0) || 0;
+                }
+                
+                // Convert bytes to MB if needed (32167906 bytes should be ~30.67 MB)
+                if (rawUsed > 10000) { // If value is very large, assume it's in bytes
                     const originalValue = rawUsed;
                     rawUsed = rawUsed / 1048576; // Convert bytes to MB
-                    console.log(`CONVERTED: ${originalValue} bytes -> ${rawUsed.toFixed(2)} MB`);
+                    console.log(`CONVERTED used storage: ${originalValue} bytes -> ${rawUsed.toFixed(2)} MB`);
+                } else if (rawUsed < 1 && rawUsed > 0) {
+                    // If value is very small, it might be in GB
+                    const originalValue = rawUsed;
+                    rawUsed = rawUsed * 1024; // Convert GB to MB
+                    console.log(`CONVERTED used storage: ${originalValue} GB -> ${rawUsed.toFixed(2)} MB`);
                 }
                 
                 usedStorage = rawUsed;
-            } else if (user.total_storage_used !== undefined) {
-                let rawUsed = parseFloat(user.total_storage_used || 0) || 0;
-                console.log(`Raw total_storage_used value: ${rawUsed}`);
-                
-                // Convert bytes to MB
-                if (rawUsed >= 1000) {
-                    const originalValue = rawUsed;
-                    rawUsed = rawUsed / 1048576; // Convert bytes to MB
-                    console.log(`CONVERTED: ${originalValue} bytes -> ${rawUsed.toFixed(2)} MB`);
-                }
-                
-                usedStorage = rawUsed;
+                console.log(`Final used storage: ${usedStorage.toFixed(2)} MB`);
+            } else {
+                console.log('No storage field found, using default 0');
+                usedStorage = 0;
             }
             
             // Ensure reasonable values

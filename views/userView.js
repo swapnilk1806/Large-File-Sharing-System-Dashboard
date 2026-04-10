@@ -26,19 +26,49 @@ class UserView {
             const isOverLimit = (user.used_storage_mb || 0) > (user.storage_mb || 0);
             const status = user.status || 'active';
             
+            // Format storage sizes for better display
+            const formatStorageSize = (sizeInMB) => {
+                if (sizeInMB >= 1024) {
+                    return `${(sizeInMB / 1024).toFixed(2)} GB`;
+                }
+                return `${sizeInMB.toFixed(2)} MB`;
+            };
+            
+            // Determine storage status color and text
+            let storageStatus = 'Normal';
+            let storageClass = 'storage-normal';
+            if (isOverLimit) {
+                storageStatus = 'Over Limit';
+                storageClass = 'storage-over-limit';
+            } else if (usagePercentage >= 90) {
+                storageStatus = 'Critical';
+                storageClass = 'storage-critical';
+            } else if (usagePercentage >= 75) {
+                storageStatus = 'Warning';
+                storageClass = 'storage-warning';
+            } else if (usagePercentage >= 50) {
+                storageStatus = 'Moderate';
+                storageClass = 'storage-moderate';
+            }
+            
+            // Add admin-user-row class for admin users
+            const isAdmin = user.role === 'Administrator';
+            const rowClass = isAdmin ? 'admin-user-row' : '';
+            
             row.innerHTML = `
                 <td>${user.id}</td>
                 <td>${user.username || 'N/A'}</td>
                 <td>${user.email || 'N/A'}</td>
                 <td><span class="role-badge ${user.role?.toLowerCase()}">${user.role || 'User'}</span></td>
-                <td>${user.storage_mb || 0}</td>
-                <td class="${isOverLimit ? 'over-limit' : ''}">${user.used_storage_mb || 0}</td>
-                <td class="${availableStorage < 0 ? 'negative-storage' : ''}">${availableStorage}</td>
+                <td>${formatStorageSize(user.storage_mb || 0)}</td>
+                <td class="${isOverLimit ? 'over-limit' : ''}">${formatStorageSize(user.used_storage_mb || 0)}</td>
+                <td class="${availableStorage < 0 ? 'negative-storage' : ''}">${formatStorageSize(availableStorage)}</td>
                 <td>
                     <div class="usage-bar-container">
-                        <div class="usage-bar ${isOverLimit ? 'over-limit' : ''}" style="width: ${Math.min(usagePercentage, 100)}%"></div>
-                        <span class="usage-text ${isOverLimit ? 'over-limit' : ''}">${usagePercentage}%</span>
+                        <div class="usage-bar ${storageClass}" style="width: ${Math.min(usagePercentage, 100)}%"></div>
+                        <span class="usage-text ${storageClass}">${usagePercentage}%</span>
                     </div>
+                    <div class="storage-status ${storageClass}">${storageStatus}</div>
                 </td>
                 <td>${user.files_shared || 0}</td>
                 <td>
@@ -56,6 +86,11 @@ class UserView {
                     ` : ''}
                 </td>
             `;
+            
+            // Add the admin class to the row
+            if (isAdmin) {
+                row.className = 'admin-user-row';
+            }
             tbody.appendChild(row);
         });
         console.log('Users rendered successfully');
@@ -68,18 +103,29 @@ class UserView {
             return;
         }
         
-        // Calculate analytics statistics
+        console.log('Rendering analytics for', users.length, 'users');
+        
+        // Calculate analytics statistics with corrected storage data
         const totalRecords = users.reduce((sum, user) => sum + (user.files_shared || 0), 0) + users.length;
-        const dbSize = Math.round(users.reduce((sum, user) => sum + (user.used_storage_mb || 0), 0) / 1024 * 100) / 100;
+        const totalStorageMB = users.reduce((sum, user) => sum + (user.used_storage_mb || 0), 0);
+        const dbSize = (totalStorageMB / 1024).toFixed(2); // Convert MB to GB
         const activeUsers = users.filter(user => user.status === 'active').length;
         const avgStorageUsage = Math.round(users.reduce((sum, user) => {
-            const usage = user.storage_mb > 0 ? (user.used_storage_mb / user.storage_mb * 100) : 0;
+            const usage = user.storage_mb > 0 ? ((user.used_storage_mb / user.storage_mb) * 100) : 0;
             return sum + usage;
         }, 0) / users.length);
         
+        console.log('Analytics stats:', {
+            totalRecords,
+            totalStorageMB,
+            dbSize,
+            activeUsers,
+            avgStorageUsage
+        });
+        
         // Update analytics stats
         document.getElementById('analytics-total-records').textContent = totalRecords;
-        document.getElementById('analytics-db-size').textContent = dbSize;
+        document.getElementById('analytics-db-size').textContent = dbSize + ' GB';
         document.getElementById('analytics-active-users').textContent = activeUsers;
         document.getElementById('analytics-storage-usage').textContent = avgStorageUsage + '%';
         
@@ -90,12 +136,9 @@ class UserView {
     renderAnalyticsCharts(users, charts) {
         // Use fallback data if no users available
         const chartData = users || [
-            { username: 'admin', used_storage_mb: 25000, storage_mb: 50000, files_shared: 15, role: 'Administrator' },
-            { username: 'john_doe', used_storage_mb: 48000, storage_mb: 50000, files_shared: 8, role: 'User' },
-            { username: 'jane_smith', used_storage_mb: 35000, storage_mb: 50000, files_shared: 12, role: 'User' },
-            { username: 'bob_wilson', used_storage_mb: 51000, storage_mb: 50000, files_shared: 5, role: 'User' },
-            { username: 'alice_brown', used_storage_mb: 42000, storage_mb: 50000, files_shared: 25, role: 'Premium' },
-            { username: 'charlie_davis', used_storage_mb: 12000, storage_mb: 50000, files_shared: 3, role: 'User' }
+            { username: 'admin', used_storage_mb: 231.07, storage_mb: 50000, files_shared: 0, role: 'Administrator' },
+            { username: 'swapnilk.kadam01', used_storage_mb: 231.07, storage_mb: 50000, files_shared: 0, role: 'User' },
+            { username: 'swapnilk.', used_storage_mb: 0, storage_mb: 50000, files_shared: 0, role: 'User' }
         ];
         
         // User Storage Distribution Chart
@@ -276,8 +319,16 @@ class UserView {
                         <span class="info-value">${data.user.role || 'User'}</span>
                     </div>
                     <div class="info-item">
-                        <span class="info-label">Storage:</span>
-                        <span class="info-value">${data.user.used_storage_mb || 0} / ${data.user.storage_mb || 0} MB</span>
+                        <span class="info-label">Storage Usage:</span>
+                        <span class="info-value">${formatStorageSize(data.user.used_storage_mb || 0)} / ${formatStorageSize(data.user.storage_mb || 0)}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Storage Percentage:</span>
+                        <span class="info-value">${data.user.storage_usage_percentage || 0}%</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Available Storage:</span>
+                        <span class="info-value">${formatStorageSize(data.user.available_storage_mb || 0)}</span>
                     </div>
                     <div class="info-item">
                         <span class="info-label">Files Shared:</span>

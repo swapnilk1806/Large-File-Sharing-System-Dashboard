@@ -29,6 +29,56 @@ setupDashboardRoutes(app, pool);
 setupUserRoutes(app, pool);
 setupAuthRoutes(app, pool);
 
+// Debug route to inspect database structure
+app.get('/api/debug/users', async (req, res) => {
+    try {
+        // Get all column information
+        const columnsResult = await pool.query(`
+            SELECT column_name, data_type, is_nullable, character_maximum_length, numeric_precision
+            FROM information_schema.columns 
+            WHERE table_name = 'users' 
+            AND table_schema = 'public'
+            ORDER BY ordinal_position
+        `);
+        
+        // Get sample data
+        const sampleResult = await pool.query(`
+            SELECT * FROM users 
+            ORDER BY id ASC 
+            LIMIT 3
+        `);
+        
+        // Search for any column that might contain storage data
+        const storageColumns = columnsResult.rows.filter(col => 
+            col.column_name.toLowerCase().includes('storage') ||
+            col.column_name.toLowerCase().includes('space') ||
+            col.column_name.toLowerCase().includes('size') ||
+            col.column_name.toLowerCase().includes('used') ||
+            col.column_name.toLowerCase().includes('mb') ||
+            col.column_name.toLowerCase().includes('gb')
+        );
+        
+        res.json({
+            success: true,
+            message: 'Database structure inspection',
+            total_columns: columnsResult.rows.length,
+            all_columns: columnsResult.rows,
+            storage_related_columns: storageColumns,
+            sample_users: sampleResult.rows,
+            recommendations: {
+                possible_storage_fields: storageColumns.map(col => col.column_name),
+                next_steps: 'Check storage_related_columns array for actual field names containing storage data'
+            }
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            error: error.message,
+            message: 'Failed to inspect database structure'
+        });
+    }
+});
+
 // Serve index.html
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
